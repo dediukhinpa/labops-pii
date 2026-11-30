@@ -12,7 +12,9 @@ from labops_pii.detector import PiiDetector
 from labops_pii.media.mask.codes import CodeFinder, CodeHit
 from labops_pii.media.mask.config import MAX_IMAGE_PIXELS
 from labops_pii.media.mask.faces import FaceBlurrer
-from labops_pii.media.mask.ocr import OcrError, OcrWord, TesseractOcr
+from labops_pii.media.mask.ocr import (
+    MIN_ORIENTATION_CONF, OcrError, OcrWord, Orientation, TesseractOcr,
+)
 from labops_pii.media.mask.unreadable import find_unreadable
 
 logger = logging.getLogger(__name__)
@@ -36,6 +38,20 @@ OCR_MAX_SIDE = 4000
 # Поле заливки вокруг слова: доля высоты, не меньше PAD_MIN_PX
 PAD_SHARE = 0.25
 PAD_MIN_PX = 2
+# Скан-фолбэк ориентации. OSD Tesseract на коротком тексте с бликами (повёрнутая/боковая
+# визитка) часто не уверен и фактически говорит «не знаю» (поворот 0). Тогда, если прямой OCR
+# нашёл меньше ROTATION_FALLBACK_MIN_WORDS значимых слов, перебираем все 4 поворота обычным
+# сканом и берём тот, где значимых слов больше всего. Если OSD уверен (в т.ч. уверенно «прямо»)
+# или прямой скан уже богат словами - перебор не делается, поведение прежнее.
+#
+# «Значимое слово» для выбора ориентации - уверенно прочитанное (conf >= ROTATION_PROBE_MIN_CONF)
+# слово хотя бы из ROTATION_PROBE_MIN_ALNUM букв/цифр. Порог уверенности здесь выше LOW_CONF:
+# на боковом тексте Tesseract выдаёт «мусорные» слова с conf 40-50, и их нельзя считать за
+# признак правильной ориентации, иначе перебор не отличит боковую визитку от прямой.
+ROTATIONS = (0, 90, 180, 270)
+ROTATION_PROBE_MIN_CONF = 70.0
+ROTATION_PROBE_MIN_ALNUM = 2
+ROTATION_FALLBACK_MIN_WORDS = 5
 # Целиком по тексту детектор запускается до этого размера; построчно - всегда
 MAX_WHOLE_TEXT_CHARS = 60_000
 FILL_COLOR = (0, 0, 0)
@@ -252,7 +268,7 @@ class ImageMasker:
             MediaRefusedError: Сбой OCR/детектора или ПДн остались после MAX_PASSES закрасок.
         """
         work = image.copy()
-        rotation = self._rotation(work)
+        rotation = self._choose_rotation(work)
         if rotation:
             work = work.rotate(-rotation, expand=True)
         total_boxes = 0
@@ -310,7 +326,7 @@ class ImageMasker:
             self._faces.pixelate(image, box)
         # Повёрнутый текст OCR не читает: работаем на выпрямленной копии и без потерь
         # (поворот кратен 90) возвращаем назад
-        rotation = self._rotation(image)
+        rotation = self._choose_rotation(image)
         if rotation:
             image = image.rotate(-rotation, expand=True)
         codes = self._hide_codes(image)
@@ -392,8 +408,41 @@ class ImageMasker:
         found = tuple(CodeText(c.kind, c.text) for c in codes)
         return Recognized(text.strip(), found, hidden)
 
-    def _rotation(self, image: Image.Image) -> int:
-        """Поворот страницы по OSD (на уменьшенной копии)."""
+    def _choose_rotation(self, image: Image.Image) -> int:
+        """Выбирает поворот (0/90/180/270), при котором текст станет горизонтальным.
+
+        Сначала спрашивает OSD Tesseract. Если OSD уверен, применяется его ответ (прежнее
+        поведение, в т.ч. уверенное «уже прямо»). Если OSD не уверен (короткий текст, блики -
+        типично для повёрнутой визитки) И прямой OCR-скан беден значимыми словами, перебирает
+        все 4 поворота обычным сканом и берёт тот, где значимых слов больше всего. Так
+        восстанавливается чтение боковых/вертикальных визиток, которые OSD не осилил.
+
+        Returns:
+            Угол поворота по часовой стрелке для выпрямления текста.
+
+        Raises:
+            MediaRefusedError: Сбой OCR.
+        """
+        osd = self._osd_orientation(image)
+        confident = osd.confidence >= MIN_ORIENTATION_CONF
+        if confident and osd.rotate in ROTATIONS[1:]:
+            return osd.rotate
+        if confident:
+            # OSD уверенно сообщил «текст уже прямо»: скан-фолбэк не нужен, лишних проходов нет
+            return 0
+        straight = self._significant_words(image)
+        if straight >= ROTATION_FALLBACK_MIN_WORDS:
+            # Прямой скан богат словами - картинка не боковая, перебор поворотов не нужен
+            return 0
+        best_angle, best_words = 0, straight
+        for angle in ROTATIONS[1:]:
+            words = self._significant_words(image.rotate(-angle, expand=True))
+            if words > best_words:
+                best_angle, best_words = angle, words
+        return best_angle
+
+    def _osd_orientation(self, image: Image.Image) -> Orientation:
+        """OSD Tesseract (сырой поворот и уверенность) на уменьшенной серой копии."""
         scale = self._ocr_scale(image.size)
         gray = image.convert("L")
         if scale < 1.0:
@@ -401,9 +450,35 @@ class ImageMasker:
                 (round(image.width * scale), round(image.height * scale)), Image.Resampling.BOX
             )
         try:
-            return self._ocr.detect_rotation(gray)
+            return self._ocr.detect_orientation(gray)
         except OcrError as exc:
             raise MediaRefusedError(500, "ocr_failed") from exc
+
+    def _significant_words(self, image: Image.Image) -> int:
+        """Считает уверенно прочитанные значимые слова для выбора ориентации.
+
+        Значимое слово - с уверенностью не ниже ROTATION_PROBE_MIN_CONF и хотя бы из
+        ROTATION_PROBE_MIN_ALNUM букв/цифр. Лёгкий OCR-скан, детектор ПДн не запускается.
+        Масштаб и подготовка картинки те же, что в основном скане, чтобы счётчики разных
+        поворотов были сопоставимы.
+
+        Raises:
+            MediaRefusedError: Сбой OCR.
+        """
+        scale = self._ocr_scale(image.size)
+        gray = ImageOps.autocontrast(image.convert("L"))
+        if scale != 1.0:
+            size = (round(image.width * scale), round(image.height * scale))
+            gray = gray.resize(size, Image.Resampling.LANCZOS)
+        try:
+            words = self._ocr.recognize(gray, scale)
+        except OcrError as exc:
+            raise MediaRefusedError(500, "ocr_failed") from exc
+        return sum(
+            1 for w in words
+            if w.conf >= ROTATION_PROBE_MIN_CONF
+            and sum(ch.isalnum() for ch in w.text) >= ROTATION_PROBE_MIN_ALNUM
+        )
 
     def _scan(self, image: Image.Image) -> _Scan:
         """OCR + детектор: слова, прямоугольники заливки, число low-conf слов и находок ПДн."""

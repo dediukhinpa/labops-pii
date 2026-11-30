@@ -96,8 +96,28 @@ def parse_tsv(tsv: str, scale: float = 1.0) -> list[OcrWord]:
     return words
 
 
-def parse_osd(text: str) -> int:
-    """Достаёт поворот из вывода `--psm 0`; при низкой уверенности или мусоре возвращает 0."""
+@dataclass(frozen=True, slots=True)
+class Orientation:
+    """Сырой результат OSD Tesseract (без фильтра по порогу уверенности).
+
+    Attributes:
+        rotate: Поворот по часовой стрелке (0/90/180/270), чтобы текст стал горизонтальным.
+        confidence: Уверенность OSD; 0.0, если определить не удалось.
+    """
+
+    rotate: int
+    confidence: float
+
+
+def parse_osd_fields(text: str) -> Orientation:
+    """Разбирает вывод `--psm 0` в поворот и уверенность, не отбрасывая по порогу.
+
+    Args:
+        text: Текст вывода Tesseract с ключом `--psm 0`.
+
+    Returns:
+        Поворот и уверенность; при нечитаемом выводе - Orientation(0, 0.0).
+    """
     rotate = 0
     confidence = 0.0
     for line in text.splitlines():
@@ -107,8 +127,15 @@ def parse_osd(text: str) -> int:
             elif line.startswith(ORIENTATION_CONF_PREFIX):
                 confidence = float(line[len(ORIENTATION_CONF_PREFIX):].strip())
         except ValueError:
-            return 0
-    return rotate if confidence >= MIN_ORIENTATION_CONF and rotate in (90, 180, 270) else 0
+            return Orientation(0, 0.0)
+    return Orientation(rotate, confidence)
+
+
+def parse_osd(text: str) -> int:
+    """Достаёт поворот из вывода `--psm 0`; при низкой уверенности или мусоре возвращает 0."""
+    osd = parse_osd_fields(text)
+    confident = osd.confidence >= MIN_ORIENTATION_CONF
+    return osd.rotate if confident and osd.rotate in (90, 180, 270) else 0
 
 
 class TesseractOcr:
@@ -149,12 +176,15 @@ class TesseractOcr:
         if done.returncode != 0 or missing:
             raise OcrError(f"tesseract: нет языков {','.join(missing) or '?'}")
 
-    def detect_rotation(self, image: Image.Image) -> int:
-        """Определяет, на сколько градусов по часовой стрелке повернуть картинку, чтобы текст
-        стал горизонтальным (0, 90, 180 или 270).
+    def detect_orientation(self, image: Image.Image) -> Orientation:
+        """Запускает OSD Tesseract и отдаёт сырой поворот с уверенностью.
 
-        Без этого повёрнутый текст не читается OCR и остаётся незакрашенным. Если текста мало
-        или уверенность низка, возвращает 0.
+        В отличие от `detect_rotation`, результат не отбрасывается по порогу: применять ли
+        поворот, решает вызывающий код. Это нужно, чтобы отличить уверенное «текст уже прямо»
+        от «определить не удалось» (на обоих `detect_rotation` вернул бы 0).
+
+        Returns:
+            Поворот и уверенность; при сбое OSD или нехватке символов - Orientation(0, 0.0).
 
         Raises:
             OcrError: Tesseract не запускается или завис.
@@ -173,8 +203,22 @@ class TesseractOcr:
             raise OcrError(f"tesseract не запускается: {type(exc).__name__}") from exc
         if done.returncode != 0:
             # «Too few characters»: ориентацию определить не по чему
-            return 0
-        return parse_osd(done.stdout.decode("utf-8", "replace"))
+            return Orientation(0, 0.0)
+        return parse_osd_fields(done.stdout.decode("utf-8", "replace"))
+
+    def detect_rotation(self, image: Image.Image) -> int:
+        """Определяет, на сколько градусов по часовой стрелке повернуть картинку, чтобы текст
+        стал горизонтальным (0, 90, 180 или 270).
+
+        Без этого повёрнутый текст не читается OCR и остаётся незакрашенным. Если текста мало
+        или уверенность низка, возвращает 0.
+
+        Raises:
+            OcrError: Tesseract не запускается или завис.
+        """
+        osd = self.detect_orientation(image)
+        confident = osd.confidence >= MIN_ORIENTATION_CONF
+        return osd.rotate if confident and osd.rotate in (90, 180, 270) else 0
 
     def recognize(self, image: Image.Image, scale: float = 1.0) -> list[OcrWord]:
         """Распознаёт слова на изображении.

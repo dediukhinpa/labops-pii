@@ -18,7 +18,7 @@ from PIL import Image
 from labops_pii.media.mask.imaging import (
     FILL_COLOR, MAX_PASSES, ImageMasker, MediaRefusedError,
 )
-from labops_pii.media.mask.ocr import OcrWord
+from labops_pii.media.mask.ocr import MIN_ORIENTATION_CONF, OcrWord, Orientation
 from tests.media.conftest import (
     PHONE_LINE, SAFE_LINES, b64, make_text_image, to_bytes,
 )
@@ -60,6 +60,10 @@ class ScriptedOcr:
 
     def detect_rotation(self, _gray: Image.Image) -> int:
         return 0
+
+    def detect_orientation(self, _gray: Image.Image) -> Orientation:
+        # Уверенно «текст уже прямо»: скан-фолбэк не включается, подсчёт recognize не меняется
+        return Orientation(0, MIN_ORIENTATION_CONF + 1.0)
 
     def recognize(self, _gray: Image.Image, _scale: float = 1.0) -> list[OcrWord]:
         words = self._passes[min(self.calls, len(self._passes) - 1)]
