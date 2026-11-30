@@ -93,6 +93,56 @@ def test_rotated_text_is_still_masked(
         assert fragment not in text
 
 
+def _force_uncertain_osd(monkeypatch: pytest.MonkeyPatch, masker: ImageMasker) -> None:
+    """OSD всегда «не знаю» (conf 0): включается скан-фолбэк, как на бликующей визитке."""
+    from labops_pii.media.mask.ocr import Orientation
+
+    monkeypatch.setattr(masker._ocr, "detect_orientation", lambda _img: Orientation(0, 0.0))
+
+
+@pytest.mark.parametrize("angle", [90, 270])
+def test_sideways_card_pii_read_via_scan_fallback(
+    masker: ImageMasker, ocr: TesseractOcr, monkeypatch: pytest.MonkeyPatch, angle: int
+) -> None:
+    """OSD не сработал, но скан-фолбэк выбрал поворот: ПДн на боковой визитке закрашены."""
+    _force_uncertain_osd(monkeypatch, masker)
+    card = make_text_image((SAFE_LINES[0], PERSON_LINE, PHONE_LINE))
+    src = card.rotate(angle, expand=True, fillcolor="white")
+    result = masker.mask_bytes(to_bytes(src))
+    out = Image.open(io.BytesIO(result.data))
+    assert out.size == src.size
+    # Закраска - в выпрямленной ориентации, картинка возвращена как пришла: после обратного
+    # поворота ПДн не читаются, а безопасный текст цел (боксы не «съехали»).
+    upright = out.rotate(-angle, expand=True, fillcolor="white")
+    text = ocr_text(ocr, upright)
+    for fragment in ("Иванов", "Сергеевич", "912", "345-67-89"):
+        assert fragment not in text
+    assert "Заявление" in text
+    assert result.stats.masked_boxes >= 1
+
+
+def test_clean_upright_skips_rotation_scan(
+    masker: ImageMasker, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """OSD не уверен, но прямой скан богат словами: перебор 4 поворотов не запускается."""
+    _force_uncertain_osd(monkeypatch, masker)
+    calls = {"n": 0}
+    real = masker._ocr.recognize
+
+    def counting(image: Image.Image, scale: float = 1.0) -> list[OcrWord]:
+        calls["n"] += 1
+        return real(image, scale)
+
+    monkeypatch.setattr(masker._ocr, "recognize", counting)
+    src = make_text_image(SAFE_LINES)
+    result = masker.mask_bytes(to_bytes(src))
+    out = Image.open(io.BytesIO(result.data)).convert("RGB")
+    assert np.array_equal(np.asarray(out), np.asarray(src))  # чистая картинка не тронута
+    assert result.stats.masked_boxes == 0
+    # Прямой пробный скан (1) + основной OCR-скан (1); перебор поворотов добавил бы ещё 3
+    assert calls["n"] == 2
+
+
 def test_low_confidence_words_are_painted_when_enabled(
     paint_masker: ImageMasker, ocr: TesseractOcr
 ) -> None:
