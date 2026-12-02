@@ -86,6 +86,20 @@ def test_not_address(text: str) -> None:
     assert "address" not in find_pii_types(text)
 
 
+@pytest.mark.parametrize("text", [
+    "(реестр Минпромторга, ГИСП, ПП 719). Вызывай",
+    "ГОСТ, ТУ 14)",
+    "УЛЬЯНОВСК 5.",
+])
+def test_glued_abbreviation_not_address_in_enforce(
+    text: str, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Аббревиатура капсом на «Г»/«УЛ» - не «г.»/«ул.» + название: enforce не даёт 422."""
+    monkeypatch.setenv(MODE_ENV, "enforce")
+    assert find_pii_types(text) == set()
+    assert find_pii_types("г. Москва, Ленина 5") == {"address"}
+
+
 def test_address_tokens_are_not_pii() -> None:
     """Токены псевдонимизатора [ADDRESS_n] ПДн не считаются, в том числе рядом с улицей."""
     assert find_pii_types("Отправить на [ADDRESS_1] завтра") == set()
@@ -225,6 +239,19 @@ async def test_chat_enforce_blocks(monkeypatch: pytest.MonkeyPatch) -> None:
     assert r.status_code == 422 and r.json()["pii_types"] == ["address"]
     assert not seen and "Ленина" not in r.text
     assert METRICS.snapshot("pii_guard_denied_total")["address"] == 1
+
+
+async def test_chat_enforce_forwards_glued_abbreviation(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Инструкция агента со ссылкой на ГИСП проходит в enforce (до 1.3.2 - 422 на каждый запрос)."""
+    monkeypatch.setenv(MODE_ENV, "enforce")
+    seen: list[httpx.Request] = []
+    text = "Проверь поставщика (реестр Минпромторга, ГИСП, ПП 719). Вызывай поиск."
+    async with _client(seen) as c:
+        r = await c.post("/v1/messages", json={"content": text})
+    assert r.status_code == 200 and len(seen) == 1
+    assert METRICS.snapshot("pii_guard_denied_total")["address"] == 0
 
 
 async def test_chat_off_forwards_silently(monkeypatch: pytest.MonkeyPatch) -> None:
