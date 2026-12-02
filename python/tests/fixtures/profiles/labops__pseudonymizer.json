@@ -3204,7 +3204,7 @@
      "type": "PERSON"
     }
    ],
-   "text": "От [PERSON_1] пришло письмо"
+   "text": "От [PERSON_1|gent] пришло письмо"
   },
   {
    "entities": [
@@ -3312,7 +3312,7 @@
      "type": "PERSON"
     }
    ],
-   "text": "Письмо от [PERSON_1] получено"
+   "text": "Письмо от [PERSON_1|gent] получено"
   },
   {
    "entities": [
@@ -3361,7 +3361,7 @@
      "type": "PERSON"
     }
    ],
-   "text": "Спроси у [PERSON_1] про отгрузку"
+   "text": "Спроси у [PERSON_1|gent] про отгрузку"
   },
   {
    "entities": [
@@ -3379,7 +3379,7 @@
      "type": "PERSON"
     }
    ],
-   "text": "Это заказ для [PERSON_1]"
+   "text": "Это заказ для [PERSON_1|gent]"
   },
   {
    "entities": [
@@ -3424,7 +3424,7 @@
      "type": "PERSON"
     }
    ],
-   "text": "Для [PERSON_1] подготовить КП"
+   "text": "Для [PERSON_1|gent] подготовить КП"
   },
   {
    "entities": [
@@ -3433,7 +3433,7 @@
      "type": "PERSON"
     }
    ],
-   "text": "По вопросу оплаты обращайтесь к [PERSON_1]"
+   "text": "По вопросу оплаты обращайтесь к [PERSON_1|datv]"
   },
   {
    "entities": [
@@ -4608,7 +4608,7 @@
      "type": "PERSON"
     }
    ],
-   "text": "Заказ у [PERSON_1] оформлен"
+   "text": "Заказ у [PERSON_1|gent] оформлен"
   },
   {
    "entities": [

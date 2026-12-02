@@ -16,6 +16,7 @@ from labops_pii.detector import (
     PiiDetector,
     PiiType,
     follows_preposition,
+    preposition_before,
 )
 from labops_pii.inflect import address_street_word_nominative
 from labops_pii.jsonlog import log_info_formatted, thread_hash
@@ -285,7 +286,10 @@ class Pseudonymizer:
             for det in detections:
                 token = self._token_for(thread_id, det, text[det.start:det.end], persons)
                 parts.append(_escape_literal_tokens(text[cursor:det.start], foreign))
-                parts.append(self._labelled(token, det, text[det.start:det.end], case_labels))
+                parts.append(self._labelled(
+                    token, det, text[det.start:det.end], case_labels,
+                    preposition_before(text, det.start),
+                ))
                 cursor = det.end
                 if token not in seen:
                     seen.add(token)
@@ -297,14 +301,18 @@ class Pseudonymizer:
         return "".join(parts), entities
 
     @staticmethod
-    def _labelled(token: str, det: Detection, original: str, case_labels: bool) -> str:
+    def _labelled(
+        token: str, det: Detection, original: str, case_labels: bool,
+        preposition: str | None = None,
+    ) -> str:
         """Токен с падежной меткой, если она включена и падеж ФИО определён однозначно.
 
         Часть имени файла (`exact`) метку не получает: restore склонил бы кусок имени файла.
+        `preposition` - управляющий предлог перед ФИО: снимает неоднозначность падежа формы.
         """
         if not case_labels or det.pii_type.value != INFLECTABLE_TYPE or det.exact:
             return token
-        case = person_case(original)
+        case = person_case(original, preposition)
         return token if case is None else f"{token[:-1]}|{case}]"
 
     def pseudonymize_batch(
@@ -381,7 +389,9 @@ class Pseudonymizer:
                 det, original = self._expand_tokens(thread_id, found, text[found.start:found.end])
                 token = self._token_for(thread_id, det, original, persons)
                 parts.append(text[cursor:det.start])
-                parts.append(self._labelled(token, det, original, case_labels))
+                parts.append(self._labelled(
+                    token, det, original, case_labels, preposition_before(text, det.start),
+                ))
                 cursor = det.end
                 if token not in seen:
                     seen.add(token)
