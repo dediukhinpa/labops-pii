@@ -120,6 +120,39 @@ def lemma(word: str) -> str:
     return parses[0].normal_form.replace("ё", "е") if parses else lowered
 
 
+def _name_lemma(word: str, gender: str | None) -> str:
+    """Лемма личного имени с учётом рода человека.
+
+    У некоторых женских имён мужской и женский разборы в косвенном падеже равновесны
+    («Марину» → masc «марин» 0.5 / femn «марина» 0.5), и `lemma` брала первый (мужской):
+    ключ ФИО расходился с именительным, и один человек получал несколько токенов. Здесь при
+    равенстве верхних разборов берётся разбор известного рода, а если род неизвестен —
+    женский (как у фамилий на «-а», R3-ALG-14), чтобы косвенная форма давала ту же лемму,
+    что и именительная. Неоднозначности нет (один род у верхних разборов) — как `lemma`.
+
+    Args:
+        word: Слово ФИО в любом падеже.
+        gender: Род человека (`GENDER_MALE`/`GENDER_FEMALE`) или None.
+
+    Returns:
+        Лемма в нижнем регистре.
+    """
+    lowered = word.lower().replace("ё", "е")
+    if len(lowered) == 1:
+        return lowered
+    names = [p for p in _parse(lowered) if "Name" in p.tag and "plur" not in p.tag]
+    if len(names) < 2:
+        return lemma(word)
+    top = names[0].score
+    tied = [p for p in names if p.score >= top]
+    tied_genders = {"masc" if "masc" in p.tag else "femn" if "femn" in p.tag else "" for p in tied}
+    if tied_genders != {"masc", "femn"}:  # верхние разборы одного рода: неоднозначности нет
+        return lemma(word)
+    want = {GENDER_MALE: "masc", GENDER_FEMALE: "femn"}.get(gender or "", "femn")
+    pick = next((p for p in tied if want in p.tag), None)
+    return pick.normal_form.replace("ё", "е") if pick is not None else lemma(word)
+
+
 @lru_cache(maxsize=LEMMA_CACHE_SIZE)
 def common_lemma(word: str) -> str:
     """Лемма слова как обычного слова, без предпочтения разбора «фамилия/имя/отчество».
@@ -190,7 +223,7 @@ def _name_vote(word: str) -> str | None:
     genders = {
         g
         for p in _parse(lowered)
-        if "Name" in p.tag
+        if "Name" in p.tag or "Patr" in p.tag
         for g in (GENDER_MALE if "masc" in p.tag else GENDER_FEMALE if "femn" in p.tag else "",)
         if g
     }
@@ -294,8 +327,9 @@ def person_key(text: str) -> str:
         if known is not None:
             return known
     raw = WORD_RE.findall(text)
-    parts = sorted(lemma(w) for w in raw)
+    # Род определяется до лемм: он снимает неоднозначность леммы личного имени (см. `_name_lemma`).
     gender = gender_of(raw)
+    parts = sorted(_name_lemma(w, gender) for w in raw)
     if gender:
         parts.append(f"{GENDER_PREFIX}{gender}")
     key = " ".join(parts)
