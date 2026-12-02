@@ -1449,6 +1449,19 @@ def follows_preposition(text: str, start: int) -> bool:
     return _after_preposition(text, start)
 
 
+def preposition_before(text: str, start: int) -> str | None:
+    """Предлог непосредственно перед позицией (в нижнем регистре) или None.
+
+    Нужен падежной метке: однозначный предлог снимает неоднозначность падежа ФИО (`о Петровой»
+    — предложный, не дательный). Возвращает слово, только если оно из `PREPOSITIONS`.
+    """
+    m = PREPOSITION_BEFORE_RE.search(text, max(0, start - PREPOSITION_WINDOW), start)
+    if m is None:
+        return None
+    word = m.group(1).lower()
+    return word if word in PREPOSITIONS else None
+
+
 def _with_preposition_genders(text: str, found: list[Detection]) -> list[Detection]:
     """Уточняет род в ключах ФИО, перед которыми стоит предлог (R9-A4-07).
 

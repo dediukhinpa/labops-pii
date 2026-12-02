@@ -617,11 +617,19 @@ def _name_parses(word: str, grammemes: tuple[str, ...]) -> list[Parse]:
 
 
 def _word_gender(word: str, grammemes: tuple[str, ...]) -> str | None:
-    """Род («masc»/«femn») главного разбора слова с нужной граммемой или None."""
+    """Род («masc»/«femn») слова с нужной граммемой или None.
+
+    Если верхние (равновесные) разборы спорят о роде — «Марину» (masc дат. 0.5 / femn вин. 0.5),
+    «Сашу» — рода нет: прежде брался первый разбор (мужской), и винительная форма женского имени
+    получала ошибочную метку дательного (D4). Единственный род верхних разборов — он и есть.
+    """
     parses = _name_parses(word, grammemes)
     if not parses:
         return None
-    return next((g for g in (GENDER_MASC, GENDER_FEMN) if g in parses[0].tag), None)
+    top = parses[0].score
+    genders = {g for p in parses if p.score >= top
+               for g in (GENDER_MASC, GENDER_FEMN) if g in p.tag}
+    return genders.pop() if len(genders) == 1 else None
 
 
 def _surname_gender(word: str) -> str | None:
@@ -720,17 +728,34 @@ def _word_cases(word: str, gender: str | None) -> frozenset[str] | None:
     return frozenset(cases)
 
 
-def person_case(text: str) -> str | None:
+# Предлоги, однозначно управляющие падежом: ими добивается неоднозначная по форме метка
+# (D5). Многозначные («в», «на», «за», «с», «по», «под») не включены — они метку не навязывают.
+PREPOSITION_CASE = {
+    **dict.fromkeys(("о", "об", "обо", "при"), "loct"),
+    **dict.fromkeys(("к", "ко"), "datv"),
+    **dict.fromkeys(("про", "через", "сквозь"), "accs"),
+    **dict.fromkeys(("над", "перед", "передо"), "ablt"),
+    **dict.fromkeys(
+        ("без", "для", "до", "из", "из-за", "из-под", "от", "у", "около", "возле", "вокруг",
+         "мимо", "кроме", "среди", "против", "ради", "после", "сверх"),
+        "gent",
+    ),
+}
+
+
+def person_case(text: str, preposition: str | None = None) -> str | None:
     """Косвенный падеж ФИО для падежной метки или None, если метку ставить нельзя.
 
     Падеж определяется по словам ФИО: берутся падежи всех разборов каждого слова (род - по
     имени/отчеству, как в `inflect_person`), и ищется пересечение по словам. Метка ставится,
-    только если пересечение - ровно один косвенный падеж. Именительный (метки нет), несколько
-    общих падежей («Иванову»: муж. дат. / жен. вин.; «Иванова»: жен. им. / муж. род.) и ни одного
-    общего - без метки. Инициалы на падеж не влияют; слова без разбора ФИО не учитываются.
+    если пересечение - ровно один косвенный падеж. При нескольких общих падежах («Петровой
+    Ольге»: дат. / предл.) падеж добивается управляющим предлогом перед ФИО, если он однозначен
+    (`preposition`), иначе метки нет. Именительный - без метки. Инициалы на падеж не влияют;
+    слова без разбора ФИО не учитываются.
 
     Args:
         text: ФИО в том виде, как оно стоит в тексте.
+        preposition: Предлог непосредственно перед ФИО (в нижнем регистре) или None.
 
     Returns:
         Код падежа из INFLECT_CASES, кроме «nomn», либо None.
@@ -743,7 +768,12 @@ def person_case(text: str) -> str | None:
         if cases is None:
             continue
         common = cases if common is None else common & cases
-    if common is None or len(common) != 1:
+    if common is None or not common:
         return None
+    if len(common) > 1:
+        governed = PREPOSITION_CASE.get(preposition) if preposition else None
+        if governed is None or governed not in common:
+            return None
+        common = frozenset({governed})
     (case,) = common
     return None if case == "nomn" else case
