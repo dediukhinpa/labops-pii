@@ -21,6 +21,7 @@ from labops_pii.detector import (
 from labops_pii.inflect import address_street_word_nominative
 from labops_pii.jsonlog import log_info_formatted, thread_hash
 from labops_pii.morph import (
+    has_person_sign,
     inflect_person,
     keys_compatible,
     person_case,
@@ -240,6 +241,8 @@ class Pseudonymizer:
         detector: PiiDetector,
         store: ReplacementStore,
         max_restore_tokens: int = DEFAULT_MAX_RESTORE_TOKENS,
+        *,
+        thread_lemma_hygiene: bool = False,
     ) -> None:
         """Создаёт сервис.
 
@@ -247,10 +250,13 @@ class Pseudonymizer:
             detector: Детектор ПДн.
             store: Таблица замен.
             max_restore_tokens: Предел числа разных токенов в тексте для /restore.
+            thread_lemma_hygiene: Гигиена лемм треда (PSEUDONYMIZER_THREAD_LEMMA_HYGIENE,
+                patch-146 «Г1», см. `_known_lemmas`). По умолчанию выключена: 1.3.3.
         """
         self._detector = detector
         self._store = store
         self._max_restore_tokens = max_restore_tokens
+        self._thread_lemma_hygiene = thread_lemma_hygiene
         self._lock = threading.Lock()  # токены выдаются последовательно
 
     def pseudonymize(
@@ -502,14 +508,35 @@ class Pseudonymizer:
         return SEEN_OR_ESCAPED_RE.sub(substitute, text)
 
     def _known_lemmas(self, thread_id: str) -> set[str]:
-        """Леммы полных слов ФИО, уже известных в треде."""
-        return {
-            word
+        """Леммы полных слов ФИО, уже известных в треде.
+
+        С гигиеной лемм (patch-146 «Г1») в набор идут только леммы с признаком ФИО по словарю
+        pymorphy (`has_person_sign`: фамилия, отчество, имя). Слабая находка - слово NER без
+        такого признака («Ручка Шариковая Синяя», «Классик», «Кружка» из «Кружка Аврора») -
+        по-прежнему маскируется в своём тексте (и повторы в нём же), но больше не закрывает
+        это слово во всех следующих текстах треда, в system, сводке и запросах внешних
+        инструментов. Сильные находки (слова с признаком) копятся как прежде.
+
+        Правило действует при чтении, а не при записи: оно снимает и леммы, уже накопленные в
+        боевых тредах до включения флага («ложка» закрывала «Ложка чайная»). Ключи в таблице
+        не меняются: схема, миграция и сброс тредов не нужны, а выключение флага возвращает
+        прежний набор лемм. Цена (принята владельцем): фамилия, которую словарь знает только
+        как нарицательное («Белый», «Соболь»), после первого упоминания с именем в одиночку
+        закрывается только NER, а не леммой треда.
+        """
+        keys = [
+            key
             for key, _ in self._store.list_keys(thread_id, PiiType.PERSON.value)
             if EXACT_SEP not in key
-            for word in split_key(key)[0]
-            if len(word) > 1
-        }
+        ]
+        if not self._thread_lemma_hygiene:
+            return {word for key in keys for word in split_key(key)[0] if len(word) > 1}
+        lemmas: set[str] = set()
+        for key in keys:
+            lemmas.update(
+                word for word in split_key(key)[0] if len(word) > 1 and has_person_sign(word)
+            )
+        return lemmas
 
     def check(self, text: str, thread_id: str | None = None) -> list[str]:
         """Возвращает отсортированные типы ПДн, найденных в тексте (ничего не сохраняет).

@@ -235,8 +235,11 @@ def snapshot_config(set_name: str) -> dict[str, Any]:
         "store_backend": settings.store_backend,
     }
     effective = asdict(settings)
+    # Флаги patch-146 (по умолчанию выключены) в снимки бывших профилей не входят: у
+    # профилей их не было, а при выключенных флагах поведение снимков не меняется
     for key in ("key", "api_token", "key_scheme", "enable_inflect_signatory",
-                "enable_delete_threads", "enable_expose_boot_id", "enable_case_labels"):
+                "enable_delete_threads", "enable_expose_boot_id", "enable_case_labels",
+                "ner_dictionary_filter", "thread_lemma_hygiene"):
         effective.pop(key)
     effective["db_path"] = str(effective["db_path"])
     effective["profile"] = set_name

@@ -470,6 +470,83 @@ def is_inanimate_common_noun(word: str) -> bool:
     )
 
 
+# Части речи нарицательных слов товарной строки для словарного отсева NER (patch-146, вариант
+# «Д»): существительные, прилагательные, причастия, числительные. Глаголы и наречия в находку
+# NER и так не попадают (`_trim_non_name_words`), а их разрешение только расширило бы отсев.
+COMMON_WORD_POS = frozenset({"NOUN", "ADJF", "ADJS", "PRTF", "PRTS", "NUMR"})
+# Однобуквенные единицы измерения («0,5 л», «200 г»). Только строчные: заглавная одиночная
+# буква в находке NER - это инициал («Петров И.»), и такая находка остаётся ФИО.
+UNIT_LETTERS = frozenset({"л", "г", "м", "т"})
+_CYRILLIC_WORD_RE = re.compile(r"[А-Яа-яЁё]")
+# Грамемы, которые сами по себе делают слово частью ФИО, даже в догадке предсказателя
+# pymorphy для слова вне словаря («Ковальчишин» -> Surn): фамилия и отчество
+STRONG_NAME_GRAMMEMES = ("Surn", "Patr")
+
+
+@lru_cache(maxsize=LEMMA_CACHE_SIZE)
+def is_common_word(word: str) -> bool:
+    """Говорит, что слово - словарное нарицательное, не имя, не фамилия и не отчество.
+
+    Шире `is_inanimate_common_noun`: годятся и прилагательные, причастия, числительные
+    («Термос Стальной», «Ложки Чайные Нержавеющие»), и единицы измерения («мл», «шт», «л»).
+    Требования (все сразу, по всем разборам pymorphy):
+      - каждый разбор словарный (`is_known`): слово вне словаря (марка, редкая фамилия) не
+        проходит, его решает словарь товарных слов или оно остаётся ФИО;
+      - ни один разбор не «фамилия/имя/отчество» («Мороз», «Белова» не проходят);
+      - ни один разбор-существительное не одушевлённый («Мельник», «Заяц», «Соболь» - частые
+        фамилии; товар почти всегда неодушевлён);
+      - главный разбор - из COMMON_WORD_POS.
+
+    Args:
+        word: Слово как в тексте.
+
+    Returns:
+        True - слово нарицательное и не может быть частью ФИО по словарю.
+    """
+    if len(word) == 1:
+        return word in UNIT_LETTERS
+    lowered = word.lower().replace("ё", "е")
+    parses = _parse(lowered)
+    if not parses or not all(p.is_known for p in parses):
+        return False
+    if any(g in p.tag for p in parses for g in NAME_GRAMMEMES):
+        return False
+    if any(p.tag.POS == "NOUN" and "anim" in p.tag for p in parses):
+        return False
+    return parses[0].tag.POS in COMMON_WORD_POS
+
+
+@lru_cache(maxsize=LEMMA_CACHE_SIZE)
+def has_person_sign(word: str) -> bool:
+    """Говорит, что у слова есть признак части ФИО по словарю pymorphy.
+
+    Признак - любой разбор «фамилия» или «отчество» (в том числе догадка предсказателя для
+    слова вне словаря: редкая фамилия «Ковальчишин» его получает), словарный разбор «имя»
+    или главный разбор «имя». Слово без кириллицы (латиница) считается с признаком:
+    pymorphy латиницу не разбирает, латинские имена ловит свой словарь, и поведение для них
+    остаётся прежним. Одиночная буква (инициал) - тоже с признаком.
+
+    Args:
+        word: Слово или лемма.
+
+    Returns:
+        True - слово может быть частью ФИО.
+    """
+    if not _CYRILLIC_WORD_RE.search(word):
+        return True
+    lowered = word.lower().replace("ё", "е")
+    if len(lowered) <= 1:
+        return True
+    parses = _parse(lowered)
+    if not parses:
+        return True
+    if any(g in p.tag for p in parses for g in STRONG_NAME_GRAMMEMES):
+        return True
+    if any(p.is_known and "Name" in p.tag for p in parses):
+        return True
+    return "Name" in parses[0].tag
+
+
 TYPO_MIN_LEN = 5  # короче - слишком много словарных соседей, правило ловило бы фамилии
 # Пары букв, которые распознавание речи путает на слух: звонкие/глухие, безударные гласные.
 # Опечатка расшифровки почти всегда такая («Садачу» ← «задачу»), а случайная фамилия
