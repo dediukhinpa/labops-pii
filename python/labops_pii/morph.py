@@ -547,6 +547,87 @@ def has_person_sign(word: str) -> bool:
     return "Name" in parses[0].tag
 
 
+@lru_cache(maxsize=LEMMA_CACHE_SIZE)
+def has_given_name_sign(word: str) -> bool:
+    """Говорит, что у слова (леммы ключа ФИО) есть признак имени или отчества.
+
+    Признак имени - как в `has_person_sign` (словарный разбор «имя» или главный разбор
+    «имя»), отчества - любой разбор «отчество». Фамилия сюда не входит: ключ «фамилия +
+    нарицательное» не делает нарицательное частью ФИО.
+    """
+    lowered = word.lower().replace("ё", "е")
+    if len(lowered) <= 1 or not _CYRILLIC_WORD_RE.search(lowered):
+        return False
+    parses = _parse(lowered)
+    if not parses:
+        return False
+    if any("Patr" in p.tag for p in parses):
+        return True
+    return any(p.is_known and "Name" in p.tag for p in parses) or "Name" in parses[0].tag
+
+
+@lru_cache(maxsize=LEMMA_CACHE_SIZE)
+def is_product_phrase_word(word: str) -> bool:
+    """Слово, которое рядом с нарицательным не делает находку NER ФИО (patch-146 «Д»).
+
+    Годится:
+      - нарицательное (`is_common_word`): «Стальная», «Плед»;
+      - слово вне словаря без признака ФИО (`has_person_sign`): «Термокружка», «Шоппер»,
+        «Флисовый». Редкая фамилия вне словаря почти всегда получает от предсказателя
+        pymorphy разбор «фамилия» («Ферзухина», «Крутогорова») и сюда не проходит;
+      - словарное слово, у которого главный разбор - неодушевлённое существительное, а
+        «фамилия» - только побочный разбор («Сковорода»).
+    Не годится слово с признаком имени или отчества (`has_given_name_sign`: «Мельхиор»,
+    «Надежда»), инициал, словарное одушевлённое существительное не-фамилия («Сокол»,
+    «Кузнец» - частые фамилии) и слово, чей главный разбор - фамилия («Мороз», «Иванова»).
+
+    Args:
+        word: Слово как в тексте.
+
+    Returns:
+        True - слово может стоять в товарной фразе.
+    """
+    if is_common_word(word):
+        return True
+    lowered = word.lower().replace("ё", "е")
+    if len(lowered) <= 1 or has_given_name_sign(word):
+        return False
+    parses = _parse(lowered)
+    if not parses:
+        return False
+    if not all(p.is_known for p in parses):
+        return not has_person_sign(word)
+    if any(p.tag.POS == "NOUN" and "anim" in p.tag and "Surn" not in p.tag for p in parses):
+        return False
+    main = parses[0]
+    return main.tag.POS == "NOUN" and "inan" in main.tag
+
+
+def is_product_phrase(words: list[str]) -> bool:
+    """Находка NER - товарная строка, а не ФИО (словарный отсев, patch-146 «Д»).
+
+    Либо все слова нарицательные («Термос Стальной»), либо слов несколько, среди них есть
+    нарицательное, а остальные - слова товарной фразы (`is_product_phrase_word`:
+    «Термокружка Стальная», «Сковорода Чугунная»). Слово с признаком имени или отчества и
+    инициал находку не отпускают: «Сковорода Ольга Петровна», «Сковорода И.П.» - ФИО.
+
+    Args:
+        words: Слова находки.
+
+    Returns:
+        True - находка не ФИО.
+    """
+    if not words:
+        return False
+    if all(is_common_word(w) for w in words):
+        return True
+    return (
+        len(words) > 1
+        and any(is_common_word(w) for w in words)
+        and all(is_product_phrase_word(w) for w in words)
+    )
+
+
 TYPO_MIN_LEN = 5  # короче - слишком много словарных соседей, правило ловило бы фамилии
 # Пары букв, которые распознавание речи путает на слух: звонкие/глухие, безударные гласные.
 # Опечатка расшифровки почти всегда такая («Садачу» ← «задачу»), а случайная фамилия

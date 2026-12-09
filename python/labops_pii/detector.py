@@ -17,8 +17,8 @@ from labops_pii.config import env_mask_addresses
 from labops_pii.morph import (
     WORD_RE,
     common_lemma,
-    is_common_word,
     is_inanimate_common_noun,
+    is_product_phrase,
     agrees_as_modifier,
     typo_noun_parses,
     is_non_name_word,
@@ -1039,10 +1039,10 @@ class PiiDetector:
             return None  # «разбираем вашу Садачу»: опечатка расшифровки голоса, не фамилия
         if words and all(is_inanimate_common_noun(w) for w in words):
             return None  # «Металлопрокат», «Сибирь» — названия, не ФИО
-        if self._ner_dictionary_filter and words and all(is_common_word(w) for w in words):
-            # «Термос Стальной», «Ложки Чайные Нержавеющие»: товарную строку с заглавных NER
-            # берёт за ФИО (patch-146 «Д»). Инициал (заглавная одиночная буква) нарицательным
-            # не бывает, поэтому «Термос И.» остаётся ФИО
+        if self._ner_dictionary_filter and is_product_phrase(words):
+            # «Термос Стальной», «Термокружка Стальная»: товарную строку с заглавных NER берёт
+            # за ФИО (patch-146 «Д»). Имя, отчество и инициал находку не отпускают, поэтому
+            # «Сковорода Ольга Петровна» и «Термос И.» остаются ФИО
             return None
         if words and all(w.upper() in CAPS_IP_STOPWORDS for w in words):
             # Подпись поля, а не ФИО: в маскированном «Подписант: [PERSON_1]» NER принимал
