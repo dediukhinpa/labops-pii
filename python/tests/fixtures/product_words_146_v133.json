@@ -665,6 +665,279 @@
     ]
    }
   },
+  "f11": {
+   "detect": [
+    [
+     0,
+     24,
+     "PERSON",
+     "ольга петрович сковорода \u0001f",
+     8,
+     false
+    ]
+   ],
+   "masked": {
+    "text": "[PERSON_1] подписала акт",
+    "entities": [
+     [
+      "PERSON",
+      "[PERSON_1]"
+     ]
+    ]
+   }
+  },
+  "f12": {
+   "detect": [
+    [
+     13,
+     27,
+     "PERSON",
+     "и п сковорода",
+     8,
+     false
+    ]
+   ],
+   "masked": {
+    "text": "Акт подписал [PERSON_1]",
+    "entities": [
+     [
+      "PERSON",
+      "[PERSON_1]"
+     ]
+    ]
+   }
+  },
+  "f13": {
+   "detect": [
+    [
+     8,
+     21,
+     "PERSON",
+     "белый надежда \u0001f",
+     8,
+     false
+    ]
+   ],
+   "masked": {
+    "text": "Звонила [PERSON_1], просила счёт",
+    "entities": [
+     [
+      "PERSON",
+      "[PERSON_1]"
+     ]
+    ]
+   }
+  },
+  "f14": {
+   "detect": [
+    [
+     0,
+     22,
+     "PERSON",
+     "анна викторович шоппер \u0001f",
+     8,
+     false
+    ]
+   ],
+   "masked": {
+    "text": "[PERSON_1] прислала прайс",
+    "entities": [
+     [
+      "PERSON",
+      "[PERSON_1]"
+     ]
+    ]
+   }
+  },
+  "f15": {
+   "detect": [
+    [
+     15,
+     27,
+     "PERSON",
+     "а в пледов \u0001f",
+     8,
+     false
+    ]
+   ],
+   "masked": {
+    "text": "Макет прислала [PERSON_1]",
+    "entities": [
+     [
+      "PERSON",
+      "[PERSON_1]"
+     ]
+    ]
+   }
+  },
+  "f16": {
+   "detect": [
+    [
+     0,
+     15,
+     "PERSON",
+     "ильич ковш петр \u0001m",
+     8,
+     false
+    ]
+   ],
+   "masked": {
+    "text": "[PERSON_1] подписал акт",
+    "entities": [
+     [
+      "PERSON",
+      "[PERSON_1]"
+     ]
+    ]
+   }
+  },
+  "f17": {
+   "detect": [
+    [
+     0,
+     23,
+     "PERSON",
+     "илья сергеевич термос \u0001m",
+     8,
+     false
+    ]
+   ],
+   "masked": {
+    "text": "[PERSON_1] согласовал",
+    "entities": [
+     [
+      "PERSON",
+      "[PERSON_1]"
+     ]
+    ]
+   }
+  },
+  "f18": {
+   "detect": [
+    [
+     0,
+     24,
+     "PERSON",
+     "игорь мельхиор сергеевич \u0001m",
+     8,
+     false
+    ]
+   ],
+   "masked": {
+    "text": "[PERSON_1] на связи",
+    "entities": [
+     [
+      "PERSON",
+      "[PERSON_1]"
+     ]
+    ]
+   }
+  },
+  "f19": {
+   "detect": [
+    [
+     10,
+     25,
+     "PERSON",
+     "петр чугунный",
+     8,
+     false
+    ]
+   ],
+   "masked": {
+    "text": "Передайте [PERSON_1]",
+    "entities": [
+     [
+      "PERSON",
+      "[PERSON_1]"
+     ]
+    ]
+   }
+  },
+  "f20": {
+   "detect": [
+    [
+     0,
+     11,
+     "PERSON",
+     "а а флис",
+     8,
+     false
+    ]
+   ],
+   "masked": {
+    "text": "[PERSON_1] на связи",
+    "entities": [
+     [
+      "PERSON",
+      "[PERSON_1]"
+     ]
+    ]
+   }
+  },
+  "f21": {
+   "detect": [
+    [
+     0,
+     16,
+     "PERSON",
+     "кружка ферзухин \u0001f",
+     8,
+     false
+    ]
+   ],
+   "masked": {
+    "text": "[PERSON_1]",
+    "entities": [
+     [
+      "PERSON",
+      "[PERSON_1]"
+     ]
+    ]
+   }
+  },
+  "f22": {
+   "detect": [
+    [
+     0,
+     16,
+     "PERSON",
+     "крутогоров плед \u0001f",
+     8,
+     false
+    ]
+   ],
+   "masked": {
+    "text": "[PERSON_1]",
+    "entities": [
+     [
+      "PERSON",
+      "[PERSON_1]"
+     ]
+    ]
+   }
+  },
+  "f23": {
+   "detect": [
+    [
+     0,
+     13,
+     "PERSON",
+     "иванов ручка \u0001f",
+     8,
+     false
+    ]
+   ],
+   "masked": {
+    "text": "[PERSON_1]",
+    "entities": [
+     [
+      "PERSON",
+      "[PERSON_1]"
+     ]
+    ]
+   }
+  },
   "r01": {
    "detect": [
     [
@@ -993,6 +1266,73 @@
    [
     [
      "[PERSON_1] нужна синяя, [PERSON_2] подтвердит",
+     [
+      [
+       "PERSON",
+       "[PERSON_1]"
+      ],
+      [
+       "PERSON",
+       "[PERSON_2]"
+      ]
+     ]
+    ]
+   ]
+  ],
+  "th04": [
+   [
+    [
+     "Отгрузку подтвердил [PERSON_1]",
+     [
+      [
+       "PERSON",
+       "[PERSON_1]"
+      ]
+     ]
+    ]
+   ],
+   [
+    [
+     "[PERSON_1] подтвердил отгрузку",
+     [
+      [
+       "PERSON",
+       "[PERSON_1]"
+      ]
+     ]
+    ]
+   ]
+  ],
+  "th05": [
+   [
+    [
+     "[PERSON_1] поставляет пакеты майка",
+     [
+      [
+       "PERSON",
+       "[PERSON_1]"
+      ]
+     ]
+    ]
+   ],
+   [
+    [
+     "Нужны пакеты [PERSON_1], менеджер [PERSON_2]",
+     [
+      [
+       "PERSON",
+       "[PERSON_1]"
+      ],
+      [
+       "PERSON",
+       "[PERSON_2]"
+      ]
+     ]
+    ]
+   ],
+   [
+    [
+     "[PERSON_1] прислал счёт, [PERSON_2] согласует",
      [
       [
        "PERSON",

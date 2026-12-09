@@ -22,19 +22,29 @@ from labops_pii.config import (
     load_settings,
 )
 from labops_pii.detector import Detection, PiiDetector, PiiType
-from labops_pii.morph import has_person_sign, is_common_word
+from labops_pii.morph import (
+    has_given_name_sign,
+    has_person_sign,
+    is_common_word,
+    is_product_phrase,
+    is_product_phrase_word,
+    person_key,
+)
 from labops_pii.service import Pseudonymizer
 from labops_pii.store import MemoryReplacementStore
 from tests.core.golden_146 import GOLDEN_FILE, load_cases, observe
 
 CASES = load_cases()
 PRODUCT_KINDS = ("product", "brand")
-# Ложные PERSON на товарных строках набора (настоящий NER): выкл. - все 12 товаров с заглавных
-# и 4 марки; вкл. - остаются слова вне словаря («Термокружка», «Оверсайз», «Шоппер»), слова с
-# разбором имя/фамилия («Сковорода», «Мельхиор», «Аврора») и марки (вариант «В» не делаем)
-EXPECTED_PRODUCT_FINDINGS = {"off": 16, "on": 11}
-# Товары, которые словарный отсев снимает: все слова словарные нарицательные
-DROPPED_BY_FILTER = {"t01", "t02", "t03", "t04", "t05"}
+# Ложные PERSON на товарных строках набора (настоящий NER): выкл. - 12 товаров с заглавных и
+# 4 марки; вкл. - остаются одиночное слово вне словаря с разбором «имя» («Оверсайз»), слова с
+# признаком имени («Мельхиор», «Аврора») и одиночная марка («Ростекс», вариант «В» не делаем)
+EXPECTED_PRODUCT_FINDINGS = {"off": 16, "on": 5}
+# Товары, которые словарный отсев снимает: нарицательные слова и товарная фраза (нарицательное +
+# слово вне словаря без признака ФИО или с побочным разбором «фамилия»)
+DROPPED_BY_FILTER = {
+    "t01", "t02", "t03", "t04", "t05", "t06", "t07", "t08", "t09", "t11", "b05",
+}
 # Известный остаток (принят владельцем) - показывается как есть, при обоих значениях флага:
 # «Мороз» - фамилия по словарю, «Соболь» - одушевлённое (частая фамилия), «Белый» NER не берёт
 RESIDUAL_AS_IS = {"r01": ["Мороз"], "r02": ["Соболь"], "r03": []}
@@ -159,6 +169,51 @@ def test_is_common_word(word: str, expected: bool) -> None:
 @pytest.mark.parametrize(
     ("word", "expected"),
     [
+        ("Стальная", True),  # нарицательное
+        ("Термокружка", True), ("Шоппер", True), ("Флисовый", True),  # вне словаря, без признака
+        ("Сковорода", True),  # главный разбор - вещь, «фамилия» побочный
+        ("Ферзухина", False), ("Крутогорова", False),  # вне словаря, догадка - фамилия
+        ("Мельхиор", False), ("Надежда", False),  # есть разбор «имя»
+        ("Сокол", False), ("Кузнец", False),  # одушевлённые словарные, частые фамилии
+        ("Иванова", False), ("Мороз", False),  # главный разбор - фамилия
+        ("И", False),  # инициал
+    ],
+)
+def test_is_product_phrase_word(word: str, expected: bool) -> None:
+    assert is_product_phrase_word(word) is expected
+
+
+@pytest.mark.parametrize(
+    ("words", "expected"),
+    [
+        (["Термос", "Стальной"], True),
+        (["Термокружка", "Стальная"], True),
+        (["Сковорода", "Чугунная"], True),
+        (["Шоппер", "Таблетница"], False),  # нет ни одного нарицательного
+        (["Оверсайз"], False),  # одно слово вне словаря - может быть редкой фамилией
+        (["Сковорода", "Ольга", "Петровна"], False),
+        (["Сковорода", "И", "П"], False),
+        (["Кружка", "Ферзухина"], False),
+        (["Подстаканник", "Мельхиор"], False),
+        ([], False),
+    ],
+)
+def test_is_product_phrase(words: list[str], expected: bool) -> None:
+    assert is_product_phrase(words) is expected
+
+
+@pytest.mark.parametrize(
+    ("word", "expected"),
+    [("иван", True), ("петрович", True), ("аврора", True), ("мельхиор", True),
+     ("белый", False), ("сидорчук", False), ("кружка", False), ("в", False), ("smith", False)],
+)
+def test_has_given_name_sign(word: str, expected: bool) -> None:
+    assert has_given_name_sign(word) is expected
+
+
+@pytest.mark.parametrize(
+    ("word", "expected"),
+    [
         ("иванов", True), ("мария", True), ("петрович", True), ("мороз", True),
         ("ферзухин", True),  # вне словаря, догадка pymorphy - фамилия
         ("аврора", True),  # имя
@@ -234,7 +289,7 @@ def _assert_last_turn(last: list[str], thread: dict[str, Any], *, keep_open: boo
         assert (needle in joined) is keep_open, (needle, joined)
 
 
-@pytest.mark.parametrize("thread_id", ["th01", "th02"])
+@pytest.mark.parametrize("thread_id", ["th01", "th02", "th05"])
 def test_thread_false_lemma_spreads_with_flags_off(
     detector_off: PiiDetector, thread_id: str
 ) -> None:
@@ -245,7 +300,7 @@ def test_thread_false_lemma_spreads_with_flags_off(
     _assert_last_turn(last, thread, keep_open=False)
 
 
-@pytest.mark.parametrize("thread_id", ["th01", "th02"])
+@pytest.mark.parametrize("thread_id", ["th01", "th02", "th04", "th05"])
 def test_thread_flags_on_product_open_surname_masked(
     detector_on: PiiDetector, thread_id: str
 ) -> None:
@@ -265,36 +320,49 @@ def test_hygiene_alone_masks_in_own_text_but_not_in_thread(detector_off: PiiDete
     _assert_last_turn(last, thread, keep_open=True)
 
 
-def test_hygiene_cleans_lemma_accumulated_before_flag(detector_off: PiiDetector) -> None:
-    """Тред, испорченный до флага: лемма «кружка» уже в таблице, сброс не нужен."""
-    thread = _by_id("threads")["th03"]
+def test_hygiene_cleans_single_lemma_accumulated_before_flag(detector_off: PiiDetector) -> None:
+    """Тред, испорченный до флага: одиночный ключ «Ложка» уже в таблице, сброс не нужен.
+
+    Строка таблицы - как её пишет 1.3.3 (ключ `person_key`, токен, оригинал): так тред
+    выглядит на бою после ложной находки в прошлом ходе.
+    """
     store = MemoryReplacementStore()
+    store.add("legacy", "[PERSON_1]", PiiType.PERSON.value, person_key("Ложка"), "Ложка")
+    text = "Ложка чайная нужна к пятнице, уточнит Ферзухин Пётр Ильич"
     before = Pseudonymizer(detector_off, store)
-    turns: list[list[str]] = thread["turns"]
-    second = _run_thread(before, "legacy", turns[:2])
-    assert "Кружка" not in second[0]  # до флага лемма закрывала товар в следующем ходе
-    assert before.check("Кружка синяя", "legacy") == [PiiType.PERSON.value]
+    assert before.check("Ложка чайная", "legacy") == [PiiType.PERSON.value]
     after = Pseudonymizer(detector_off, store, thread_lemma_hygiene=True)
-    last = _run_thread(after, "legacy", turns[2:])
-    _assert_last_turn(last, thread, keep_open=True)
+    masked = after.pseudonymize("legacy", text)[0]
+    assert masked.startswith("Ложка чайная") and "Ферзухин" not in masked
     # Запрос внешнего инструмента (/check с тредом) больше не отклоняется из-за товара
-    assert after.check("Кружка синяя", "legacy") == []
-    # Имя из той же ложной находки - по словарю имя: лемма им по-прежнему закрывает
-    assert "Аврора" not in after.pseudonymize("legacy", "Цвет как у Аврора")[0]
+    assert after.check("Ложка чайная", "legacy") == []
+    # Тот же тред без флага - прежнее поведение: лемма снова закрывает товар
+    assert before.pseudonymize("legacy", "Ложка десертная")[0] == "[PERSON_1] десертная"
 
 
-def test_hygiene_known_residual_common_noun_surname(detector_off: PiiDetector) -> None:
-    """Остаток «Г1» (принят владельцем): фамилия, которую словарь знает только нарицательным,
-    после полного ФИО в одиночку закрывается лишь NER, а не леммой треда."""
-    full = "Отгрузку подтвердил Белый Иван Петрович"
-    alone = "Белый подтвердил отгрузку"
-    off = Pseudonymizer(detector_off, MemoryReplacementStore())
-    on = Pseudonymizer(detector_off, MemoryReplacementStore(), thread_lemma_hygiene=True)
-    assert on.pseudonymize("fresh", alone)[0] == alone  # без леммы NER это слово не берёт
-    for service in (off, on):
-        assert "Белый" not in service.pseudonymize("t", full)[0]
-    assert "Белый" not in off.pseudonymize("t", alone)[0]
-    assert "Белый" in on.pseudonymize("t", alone)[0]
+def test_hygiene_keeps_strong_lemma_of_full_name(detector_off: PiiDetector) -> None:
+    """Настоящая фамилия-нарицательное («Белый»), которую тред видел полным ФИО, закрыта и
+    одна в следующем ходе: сильный ключ (есть имя/отчество) применяется как в 1.3.3."""
+    thread = _by_id("threads")["th04"]
+    fresh = Pseudonymizer(detector_off, MemoryReplacementStore(), thread_lemma_hygiene=True)
+    alone = thread["turns"][1][0]
+    assert fresh.pseudonymize("fresh", alone)[0] == alone  # без леммы NER это слово не берёт
+    for hygiene in (False, True):
+        service = Pseudonymizer(
+            detector_off, MemoryReplacementStore(), thread_lemma_hygiene=hygiene
+        )
+        last = _run_thread(service, "th04", thread["turns"])
+        _assert_last_turn(last, thread, keep_open=False)
+
+
+def test_known_residual_false_name_with_given_name_word(detector_on: PiiDetector) -> None:
+    """Остаток: ложная находка с именем-маркой («Кружка Аврора») - сильный ключ, и «Кружка»
+    закрывается в следующих ходах, как в 1.3.3. Показано как есть."""
+    thread = _by_id("threads")["th03"]
+    service = Pseudonymizer(detector_on, MemoryReplacementStore(), thread_lemma_hygiene=True)
+    last = "\n".join(_run_thread(service, "th03", thread["turns"]))
+    for needle in thread["must_mask"] + thread["residual_masked"]:
+        assert needle not in last, needle
 
 
 # --- настройки и сборка сервиса -------------------------------------------------------------
