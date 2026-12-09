@@ -21,6 +21,8 @@ from labops_pii.detector import (
 from labops_pii.inflect import address_street_word_nominative
 from labops_pii.jsonlog import log_info_formatted, thread_hash
 from labops_pii.morph import (
+    has_given_name_sign,
+    has_person_sign,
     inflect_person,
     keys_compatible,
     person_case,
@@ -240,6 +242,8 @@ class Pseudonymizer:
         detector: PiiDetector,
         store: ReplacementStore,
         max_restore_tokens: int = DEFAULT_MAX_RESTORE_TOKENS,
+        *,
+        thread_lemma_hygiene: bool = False,
     ) -> None:
         """Создаёт сервис.
 
@@ -247,10 +251,13 @@ class Pseudonymizer:
             detector: Детектор ПДн.
             store: Таблица замен.
             max_restore_tokens: Предел числа разных токенов в тексте для /restore.
+            thread_lemma_hygiene: Гигиена лемм треда (PSEUDONYMIZER_THREAD_LEMMA_HYGIENE,
+                patch-146 «Г1», см. `_known_lemmas`). По умолчанию выключена: 1.3.3.
         """
         self._detector = detector
         self._store = store
         self._max_restore_tokens = max_restore_tokens
+        self._thread_lemma_hygiene = thread_lemma_hygiene
         self._lock = threading.Lock()  # токены выдаются последовательно
 
     def pseudonymize(
@@ -502,14 +509,47 @@ class Pseudonymizer:
         return SEEN_OR_ESCAPED_RE.sub(substitute, text)
 
     def _known_lemmas(self, thread_id: str) -> set[str]:
-        """Леммы полных слов ФИО, уже известных в треде."""
-        return {
-            word
+        """Леммы полных слов ФИО, уже известных в треде.
+
+        С гигиеной лемм (patch-146 «Г1») ключи ФИО треда делятся на сильные и слабые:
+          - сильный - ключ из нескольких слов, где есть имя, отчество (по словарю,
+            `has_given_name_sign`) или инициал: «Белый Иван Петрович», «Крутогоров В.С.».
+            Это ФИО полной формы, и все его леммы работают как в 1.3.3, без словарной
+            проверки: настоящая фамилия, которую словарь знает только нарицательным
+            («Белый»), после полного ФИО закрывается и в одиночку;
+          - слабый - остальные: одиночное слово («Ложка», «Классик», «Ростекс») или несколько
+            слов без имени, отчества и инициалов («Ручка Шариковая Синяя»). Его лемма
+            закрывает слово, только если у неё есть признак фамилии, имени или отчества по
+            словарю (`has_person_sign`). Ложная находка из товарной строки по-прежнему
+            маскируется в своём тексте (и повторы в нём же), но больше не закрывает это
+            слово во всех следующих текстах треда, в system, сводке и запросах внешних
+            инструментов.
+
+        Признак выводится из ключей, которые уже лежат в таблице (полные слова и инициалы ключа
+        хранятся и в 1.3.3), поэтому правило действует при чтении и снимает и леммы, уже
+        накопленные в боевых тредах до включения флага («ложка» закрывала «Ложка чайная»).
+        Ключи в таблице не меняются: схема, миграция и сброс тредов не нужны, а выключение
+        флага возвращает прежний набор лемм. Остаток: ложная находка с именем-маркой
+        («Кружка Аврора») - сильный ключ, и «Кружка» в треде закрывается, как в 1.3.3.
+        """
+        keys = [
+            key
             for key, _ in self._store.list_keys(thread_id, PiiType.PERSON.value)
             if EXACT_SEP not in key
-            for word in split_key(key)[0]
-            if len(word) > 1
-        }
+        ]
+        if not self._thread_lemma_hygiene:
+            return {word for key in keys for word in split_key(key)[0] if len(word) > 1}
+        lemmas: set[str] = set()
+        for key in keys:
+            words = split_key(key)[0]
+            strong = len(words) > 1 and any(
+                len(word) == 1 or has_given_name_sign(word) for word in words
+            )
+            lemmas.update(
+                word for word in words
+                if len(word) > 1 and (strong or has_person_sign(word))
+            )
+        return lemmas
 
     def check(self, text: str, thread_id: str | None = None) -> list[str]:
         """Возвращает отсортированные типы ПДн, найденных в тексте (ничего не сохраняет).

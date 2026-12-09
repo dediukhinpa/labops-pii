@@ -18,6 +18,7 @@ from labops_pii.morph import (
     WORD_RE,
     common_lemma,
     is_inanimate_common_noun,
+    is_product_phrase,
     agrees_as_modifier,
     typo_noun_parses,
     is_non_name_word,
@@ -427,6 +428,7 @@ class PiiDetector:
         mask_legal_entity_requisites: bool = False,
         contacts: Sequence[str] = (),
         mask_addresses: bool | None = None,
+        ner_dictionary_filter: bool = False,
     ) -> None:
         """Создаёт детектор и загружает модель Natasha.
 
@@ -438,12 +440,16 @@ class PiiDetector:
             mask_addresses: Маскировать ли адрес (улица + дом, индекс). Выключатель отката
                 PSEUDONYMIZER_ADDRESS_MASK=off: поведение до этапа Г. None - из окружения
                 (PSEUDONYMIZER_ADDRESS_MASK, по умолчанию включено).
+            ner_dictionary_filter: Словарный отсев NER (PSEUDONYMIZER_NER_DICTIONARY_FILTER,
+                patch-146 «Д»): находка NER из одних нарицательных слов (`is_common_word`) -
+                не ФИО. По умолчанию выключен: поведение 1.3.3.
         """
         self._mask_legal = mask_legal_entity_requisites
         # None - значение PSEUDONYMIZER_ADDRESS_MASK (по умолчанию вкл.)
         self._mask_addresses = env_mask_addresses() if mask_addresses is None else (
             mask_addresses
         )
+        self._ner_dictionary_filter = ner_dictionary_filter
         self._segmenter = Segmenter()
         self._ner = NewsNERTagger(NewsEmbedding())
         cleaned = sorted({c.strip() for c in contacts if c.strip()}, key=len, reverse=True)
@@ -1033,6 +1039,11 @@ class PiiDetector:
             return None  # «разбираем вашу Садачу»: опечатка расшифровки голоса, не фамилия
         if words and all(is_inanimate_common_noun(w) for w in words):
             return None  # «Металлопрокат», «Сибирь» — названия, не ФИО
+        if self._ner_dictionary_filter and is_product_phrase(words):
+            # «Термос Стальной», «Термокружка Стальная»: товарную строку с заглавных NER берёт
+            # за ФИО (patch-146 «Д»). Имя, отчество и инициал находку не отпускают, поэтому
+            # «Сковорода Ольга Петровна» и «Термос И.» остаются ФИО
+            return None
         if words and all(w.upper() in CAPS_IP_STOPWORDS for w in words):
             # Подпись поля, а не ФИО: в маскированном «Подписант: [PERSON_1]» NER принимал
             # «Подписант» за имя, и вторая проверка отклоняла сообщение (28.10.2026).

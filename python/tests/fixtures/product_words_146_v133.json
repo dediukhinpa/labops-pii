@@ -1,0 +1,1350 @@
+{
+ "cases": {
+  "p01": {
+   "detect": [],
+   "masked": {
+    "text": "Кружки керамические 350 мл, 200 шт",
+    "entities": []
+   }
+  },
+  "p02": {
+   "detect": [],
+   "masked": {
+    "text": "Ложка чайная нержавеющая, 50 шт",
+    "entities": []
+   }
+  },
+  "p03": {
+   "detect": [],
+   "masked": {
+    "text": "Футболка хлопковая белая, размер XL",
+    "entities": []
+   }
+  },
+  "p04": {
+   "detect": [],
+   "masked": {
+    "text": "Термос стальной 0,5 л с чехлом",
+    "entities": []
+   }
+  },
+  "p05": {
+   "detect": [],
+   "masked": {
+    "text": "Ручка шариковая синяя, 1000 шт",
+    "entities": []
+   }
+  },
+  "p06": {
+   "detect": [],
+   "masked": {
+    "text": "Тарелки фарфоровые десертные",
+    "entities": []
+   }
+  },
+  "p07": {
+   "detect": [],
+   "masked": {
+    "text": "Пакет крафтовый с ручками 30 х 40 см",
+    "entities": []
+   }
+  },
+  "p08": {
+   "detect": [],
+   "masked": {
+    "text": "Стакан граненый 250 мл",
+    "entities": []
+   }
+  },
+  "p09": {
+   "detect": [],
+   "masked": {
+    "text": "Чайник эмалированный 2 л",
+    "entities": []
+   }
+  },
+  "p10": {
+   "detect": [],
+   "masked": {
+    "text": "Блокнот линованный, обложка картонная",
+    "entities": []
+   }
+  },
+  "p11": {
+   "detect": [],
+   "masked": {
+    "text": "Кружки керамические белые с логотипом заказчика нужны к пятнице",
+    "entities": []
+   }
+  },
+  "p12": {
+   "detect": [],
+   "masked": {
+    "text": "Ложка чайная и вилка столовая в одном наборе",
+    "entities": []
+   }
+  },
+  "t01": {
+   "detect": [
+    [
+     0,
+     15,
+     "PERSON",
+     "стальной термос",
+     8,
+     false
+    ]
+   ],
+   "masked": {
+    "text": "[PERSON_1]",
+    "entities": [
+     [
+      "PERSON",
+      "[PERSON_1]"
+     ]
+    ]
+   }
+  },
+  "t02": {
+   "detect": [
+    [
+     0,
+     24,
+     "PERSON",
+     "ложка нержавеющий чайный",
+     8,
+     false
+    ]
+   ],
+   "masked": {
+    "text": "[PERSON_1]",
+    "entities": [
+     [
+      "PERSON",
+      "[PERSON_1]"
+     ]
+    ]
+   }
+  },
+  "t03": {
+   "detect": [
+    [
+     0,
+     21,
+     "PERSON",
+     "ручка синий шариковый",
+     8,
+     false
+    ]
+   ],
+   "masked": {
+    "text": "[PERSON_1]",
+    "entities": [
+     [
+      "PERSON",
+      "[PERSON_1]"
+     ]
+    ]
+   }
+  },
+  "t04": {
+   "detect": [
+    [
+     0,
+     20,
+     "PERSON",
+     "брелок металлический",
+     8,
+     false
+    ]
+   ],
+   "masked": {
+    "text": "[PERSON_1]",
+    "entities": [
+     [
+      "PERSON",
+      "[PERSON_1]"
+     ]
+    ]
+   }
+  },
+  "t05": {
+   "detect": [
+    [
+     0,
+     19,
+     "PERSON",
+     "бейсболка хлопковый",
+     8,
+     false
+    ]
+   ],
+   "masked": {
+    "text": "[PERSON_1]",
+    "entities": [
+     [
+      "PERSON",
+      "[PERSON_1]"
+     ]
+    ]
+   }
+  },
+  "t06": {
+   "detect": [
+    [
+     0,
+     20,
+     "PERSON",
+     "стальной термокружка",
+     8,
+     false
+    ]
+   ],
+   "masked": {
+    "text": "[PERSON_1] 450 мл",
+    "entities": [
+     [
+      "PERSON",
+      "[PERSON_1]"
+     ]
+    ]
+   }
+  },
+  "t07": {
+   "detect": [
+    [
+     0,
+     22,
+     "PERSON",
+     "пластиковый таблетница",
+     8,
+     false
+    ]
+   ],
+   "masked": {
+    "text": "[PERSON_1]",
+    "entities": [
+     [
+      "PERSON",
+      "[PERSON_1]"
+     ]
+    ]
+   }
+  },
+  "t08": {
+   "detect": [
+    [
+     0,
+     14,
+     "PERSON",
+     "льняной шоппер",
+     8,
+     false
+    ]
+   ],
+   "masked": {
+    "text": "[PERSON_1]",
+    "entities": [
+     [
+      "PERSON",
+      "[PERSON_1]"
+     ]
+    ]
+   }
+  },
+  "t09": {
+   "detect": [
+    [
+     0,
+     13,
+     "PERSON",
+     "плед флисовыя",
+     8,
+     false
+    ]
+   ],
+   "masked": {
+    "text": "[PERSON_1]",
+    "entities": [
+     [
+      "PERSON",
+      "[PERSON_1]"
+     ]
+    ]
+   }
+  },
+  "t10": {
+   "detect": [
+    [
+     5,
+     13,
+     "PERSON",
+     "оверсайза \u0001f",
+     8,
+     false
+    ]
+   ],
+   "masked": {
+    "text": "Худи [PERSON_1]",
+    "entities": [
+     [
+      "PERSON",
+      "[PERSON_1]"
+     ]
+    ]
+   }
+  },
+  "t11": {
+   "detect": [
+    [
+     0,
+     18,
+     "PERSON",
+     "сковорода чугунный",
+     8,
+     false
+    ]
+   ],
+   "masked": {
+    "text": "[PERSON_1]",
+    "entities": [
+     [
+      "PERSON",
+      "[PERSON_1]"
+     ]
+    ]
+   }
+  },
+  "t12": {
+   "detect": [
+    [
+     0,
+     21,
+     "PERSON",
+     "мельхиор подстаканник \u0001m",
+     8,
+     false
+    ]
+   ],
+   "masked": {
+    "text": "[PERSON_1]",
+    "entities": [
+     [
+      "PERSON",
+      "[PERSON_1]"
+     ]
+    ]
+   }
+  },
+  "b01": {
+   "detect": [],
+   "masked": {
+    "text": "Кружки «Арктика» с логотипом",
+    "entities": []
+   }
+  },
+  "b02": {
+   "detect": [],
+   "masked": {
+    "text": "Посуда Гжель в подарочной упаковке",
+    "entities": []
+   }
+  },
+  "b03": {
+   "detect": [],
+   "masked": {
+    "text": "Набор бокалов Меридиан, 6 шт",
+    "entities": []
+   }
+  },
+  "b04": {
+   "detect": [
+    [
+     0,
+     7,
+     "PERSON",
+     "ростекс",
+     8,
+     false
+    ]
+   ],
+   "masked": {
+    "text": "[PERSON_1] поставляет пакеты майка",
+    "entities": [
+     [
+      "PERSON",
+      "[PERSON_1]"
+     ]
+    ]
+   }
+  },
+  "b05": {
+   "detect": [
+    [
+     0,
+     14,
+     "PERSON",
+     "пленка полипак",
+     8,
+     false
+    ]
+   ],
+   "masked": {
+    "text": "[PERSON_1] 500 мм",
+    "entities": [
+     [
+      "PERSON",
+      "[PERSON_1]"
+     ]
+    ]
+   }
+  },
+  "b06": {
+   "detect": [],
+   "masked": {
+    "text": "Арктика Премиум: кружки двойные",
+    "entities": []
+   }
+  },
+  "b07": {
+   "detect": [
+    [
+     19,
+     26,
+     "PERSON",
+     "ростекс",
+     8,
+     false
+    ]
+   ],
+   "masked": {
+    "text": "Футболка хлопковая [PERSON_1]",
+    "entities": [
+     [
+      "PERSON",
+      "[PERSON_1]"
+     ]
+    ]
+   }
+  },
+  "b08": {
+   "detect": [],
+   "masked": {
+    "text": "Ручка шариковая Классик, 100 шт",
+    "entities": []
+   }
+  },
+  "b09": {
+   "detect": [
+    [
+     11,
+     24,
+     "PERSON",
+     "аврора кружка",
+     8,
+     false
+    ]
+   ],
+   "masked": {
+    "text": "Позиция 2: [PERSON_1].",
+    "entities": [
+     [
+      "PERSON",
+      "[PERSON_1]"
+     ]
+    ]
+   }
+  },
+  "f01": {
+   "detect": [
+    [
+     0,
+     22,
+     "PERSON",
+     "иванов мария петрович \u0001f",
+     8,
+     false
+    ]
+   ],
+   "masked": {
+    "text": "[PERSON_1] согласовала заявку",
+    "entities": [
+     [
+      "PERSON",
+      "[PERSON_1]"
+     ]
+    ]
+   }
+  },
+  "f02": {
+   "detect": [
+    [
+     17,
+     32,
+     "PERSON",
+     "в крутогор с",
+     8,
+     false
+    ]
+   ],
+   "masked": {
+    "text": "Макет согласовал [PERSON_1] вчера",
+    "entities": [
+     [
+      "PERSON",
+      "[PERSON_1]"
+     ]
+    ]
+   }
+  },
+  "f03": {
+   "detect": [
+    [
+     14,
+     25,
+     "PERSON",
+     "сидорчук",
+     0,
+     false
+    ]
+   ],
+   "masked": {
+    "text": "Счёт выставил [PERSON_1]",
+    "entities": [
+     [
+      "PERSON",
+      "[PERSON_1]"
+     ]
+    ]
+   }
+  },
+  "f04": {
+   "detect": [
+    [
+     10,
+     25,
+     "PERSON",
+     "петр ферзухин",
+     8,
+     false
+    ]
+   ],
+   "masked": {
+    "text": "Позвоните [PERSON_1] завтра",
+    "entities": [
+     [
+      "PERSON",
+      "[PERSON_1]"
+     ]
+    ]
+   }
+  },
+  "f05": {
+   "detect": [
+    [
+     10,
+     24,
+     "PERSON",
+     "анне сергеевич \u0001f",
+     8,
+     false
+    ]
+   ],
+   "masked": {
+    "text": "Передайте [PERSON_1] образцы кружек",
+    "entities": [
+     [
+      "PERSON",
+      "[PERSON_1]"
+     ]
+    ]
+   }
+  },
+  "f06": {
+   "detect": [
+    [
+     0,
+     12,
+     "PERSON",
+     "и и петров \u0001m",
+     8,
+     false
+    ]
+   ],
+   "masked": {
+    "text": "[PERSON_1] подписал договор на кружки",
+    "entities": [
+     [
+      "PERSON",
+      "[PERSON_1]"
+     ]
+    ]
+   }
+  },
+  "f07": {
+   "detect": [
+    [
+     32,
+     54,
+     "PERSON",
+     "иванов мария петрович \u0001f",
+     8,
+     false
+    ]
+   ],
+   "masked": {
+    "text": "Кружки керамические согласовала [PERSON_1]",
+    "entities": [
+     [
+      "PERSON",
+      "[PERSON_1]"
+     ]
+    ]
+   }
+  },
+  "f08": {
+   "detect": [
+    [
+     0,
+     22,
+     "PERSON",
+     "игоревич олег сокол \u0001m",
+     0,
+     false
+    ]
+   ],
+   "masked": {
+    "text": "[PERSON_1], поставщик ручек",
+    "entities": [
+     [
+      "PERSON",
+      "[PERSON_1]"
+     ]
+    ]
+   }
+  },
+  "f09": {
+   "detect": [
+    [
+     0,
+     19,
+     "PERSON",
+     "иван мороз петрович \u0001m",
+     8,
+     false
+    ]
+   ],
+   "masked": {
+    "text": "[PERSON_1] подтвердил заказ",
+    "entities": [
+     [
+      "PERSON",
+      "[PERSON_1]"
+     ]
+    ]
+   }
+  },
+  "f10": {
+   "detect": [
+    [
+     0,
+     26,
+     "PERSON",
+     "классик ольга сергеевич \u0001f",
+     0,
+     false
+    ]
+   ],
+   "masked": {
+    "text": "[PERSON_1]",
+    "entities": [
+     [
+      "PERSON",
+      "[PERSON_1]"
+     ]
+    ]
+   }
+  },
+  "f11": {
+   "detect": [
+    [
+     0,
+     24,
+     "PERSON",
+     "ольга петрович сковорода \u0001f",
+     8,
+     false
+    ]
+   ],
+   "masked": {
+    "text": "[PERSON_1] подписала акт",
+    "entities": [
+     [
+      "PERSON",
+      "[PERSON_1]"
+     ]
+    ]
+   }
+  },
+  "f12": {
+   "detect": [
+    [
+     13,
+     27,
+     "PERSON",
+     "и п сковорода",
+     8,
+     false
+    ]
+   ],
+   "masked": {
+    "text": "Акт подписал [PERSON_1]",
+    "entities": [
+     [
+      "PERSON",
+      "[PERSON_1]"
+     ]
+    ]
+   }
+  },
+  "f13": {
+   "detect": [
+    [
+     8,
+     21,
+     "PERSON",
+     "белый надежда \u0001f",
+     8,
+     false
+    ]
+   ],
+   "masked": {
+    "text": "Звонила [PERSON_1], просила счёт",
+    "entities": [
+     [
+      "PERSON",
+      "[PERSON_1]"
+     ]
+    ]
+   }
+  },
+  "f14": {
+   "detect": [
+    [
+     0,
+     22,
+     "PERSON",
+     "анна викторович шоппер \u0001f",
+     8,
+     false
+    ]
+   ],
+   "masked": {
+    "text": "[PERSON_1] прислала прайс",
+    "entities": [
+     [
+      "PERSON",
+      "[PERSON_1]"
+     ]
+    ]
+   }
+  },
+  "f15": {
+   "detect": [
+    [
+     15,
+     27,
+     "PERSON",
+     "а в пледов \u0001f",
+     8,
+     false
+    ]
+   ],
+   "masked": {
+    "text": "Макет прислала [PERSON_1]",
+    "entities": [
+     [
+      "PERSON",
+      "[PERSON_1]"
+     ]
+    ]
+   }
+  },
+  "f16": {
+   "detect": [
+    [
+     0,
+     15,
+     "PERSON",
+     "ильич ковш петр \u0001m",
+     8,
+     false
+    ]
+   ],
+   "masked": {
+    "text": "[PERSON_1] подписал акт",
+    "entities": [
+     [
+      "PERSON",
+      "[PERSON_1]"
+     ]
+    ]
+   }
+  },
+  "f17": {
+   "detect": [
+    [
+     0,
+     23,
+     "PERSON",
+     "илья сергеевич термос \u0001m",
+     8,
+     false
+    ]
+   ],
+   "masked": {
+    "text": "[PERSON_1] согласовал",
+    "entities": [
+     [
+      "PERSON",
+      "[PERSON_1]"
+     ]
+    ]
+   }
+  },
+  "f18": {
+   "detect": [
+    [
+     0,
+     24,
+     "PERSON",
+     "игорь мельхиор сергеевич \u0001m",
+     8,
+     false
+    ]
+   ],
+   "masked": {
+    "text": "[PERSON_1] на связи",
+    "entities": [
+     [
+      "PERSON",
+      "[PERSON_1]"
+     ]
+    ]
+   }
+  },
+  "f19": {
+   "detect": [
+    [
+     10,
+     25,
+     "PERSON",
+     "петр чугунный",
+     8,
+     false
+    ]
+   ],
+   "masked": {
+    "text": "Передайте [PERSON_1]",
+    "entities": [
+     [
+      "PERSON",
+      "[PERSON_1]"
+     ]
+    ]
+   }
+  },
+  "f20": {
+   "detect": [
+    [
+     0,
+     11,
+     "PERSON",
+     "а а флис",
+     8,
+     false
+    ]
+   ],
+   "masked": {
+    "text": "[PERSON_1] на связи",
+    "entities": [
+     [
+      "PERSON",
+      "[PERSON_1]"
+     ]
+    ]
+   }
+  },
+  "f21": {
+   "detect": [
+    [
+     0,
+     16,
+     "PERSON",
+     "кружка ферзухин \u0001f",
+     8,
+     false
+    ]
+   ],
+   "masked": {
+    "text": "[PERSON_1]",
+    "entities": [
+     [
+      "PERSON",
+      "[PERSON_1]"
+     ]
+    ]
+   }
+  },
+  "f22": {
+   "detect": [
+    [
+     0,
+     16,
+     "PERSON",
+     "крутогоров плед \u0001f",
+     8,
+     false
+    ]
+   ],
+   "masked": {
+    "text": "[PERSON_1]",
+    "entities": [
+     [
+      "PERSON",
+      "[PERSON_1]"
+     ]
+    ]
+   }
+  },
+  "f23": {
+   "detect": [
+    [
+     0,
+     13,
+     "PERSON",
+     "иванов ручка \u0001f",
+     8,
+     false
+    ]
+   ],
+   "masked": {
+    "text": "[PERSON_1]",
+    "entities": [
+     [
+      "PERSON",
+      "[PERSON_1]"
+     ]
+    ]
+   }
+  },
+  "r01": {
+   "detect": [
+    [
+     0,
+     5,
+     "PERSON",
+     "мороз",
+     8,
+     false
+    ]
+   ],
+   "masked": {
+    "text": "[PERSON_1] прислал прайс",
+    "entities": [
+     [
+      "PERSON",
+      "[PERSON_1]"
+     ]
+    ]
+   }
+  },
+  "r02": {
+   "detect": [
+    [
+     0,
+     6,
+     "PERSON",
+     "соболь",
+     8,
+     false
+    ]
+   ],
+   "masked": {
+    "text": "[PERSON_1] согласовал макет",
+    "entities": [
+     [
+      "PERSON",
+      "[PERSON_1]"
+     ]
+    ]
+   }
+  },
+  "r03": {
+   "detect": [],
+   "masked": {
+    "text": "Белый подтвердил отгрузку",
+    "entities": []
+   }
+  },
+  "c01": {
+   "detect": [
+    [
+     10,
+     26,
+     "EMAIL",
+     "opt@example.test",
+     1,
+     false
+    ],
+    [
+     39,
+     55,
+     "PHONE",
+     "9000000000",
+     6,
+     false
+    ]
+   ],
+   "masked": {
+    "text": "Пишите на [EMAIL_1] или звоните [PHONE_1]",
+    "entities": [
+     [
+      "EMAIL",
+      "[EMAIL_1]"
+     ],
+     [
+      "PHONE",
+      "[PHONE_1]"
+     ]
+    ]
+   }
+  },
+  "c02": {
+   "detect": [
+    [
+     28,
+     38,
+     "INN",
+     "7712345671",
+     5,
+     false
+    ],
+    [
+     45,
+     62,
+     "PHONE",
+     "9000000001",
+     6,
+     false
+    ]
+   ],
+   "masked": {
+    "text": "Ложка чайная, поставщик ИНН [INN_1], тел. [PHONE_1]",
+    "entities": [
+     [
+      "INN",
+      "[INN_1]"
+     ],
+     [
+      "PHONE",
+      "[PHONE_1]"
+     ]
+    ]
+   }
+  },
+  "c03": {
+   "detect": [
+    [
+     30,
+     48,
+     "EMAIL",
+     "zakaz@example.test",
+     1,
+     false
+    ],
+    [
+     54,
+     64,
+     "INN",
+     "5001007329",
+     5,
+     false
+    ]
+   ],
+   "masked": {
+    "text": "Кружки керамические: заказ на [EMAIL_1], ИНН [INN_1]",
+    "entities": [
+     [
+      "EMAIL",
+      "[EMAIL_1]"
+     ],
+     [
+      "INN",
+      "[INN_1]"
+     ]
+    ]
+   }
+  },
+  "c04": {
+   "detect": [
+    [
+     21,
+     31,
+     "INN",
+     "3661234564",
+     5,
+     false
+    ],
+    [
+     33,
+     50,
+     "EMAIL",
+     "opt2@example.test",
+     1,
+     false
+    ]
+   ],
+   "masked": {
+    "text": "Термос Стальной, ИНН [INN_1], [EMAIL_1]",
+    "entities": [
+     [
+      "INN",
+      "[INN_1]"
+     ],
+     [
+      "EMAIL",
+      "[EMAIL_1]"
+     ]
+    ]
+   }
+  }
+ },
+ "tool_json": {
+  "j01": {
+   "check": [
+    "PERSON"
+   ],
+   "remask": {
+    "text": "{\"comment\": \"Брелок Металлический. Ручка [PERSON_1].\"}",
+    "entities": [
+     [
+      "PERSON",
+      "[PERSON_1]"
+     ]
+    ]
+   }
+  },
+  "j02": {
+   "check": [
+    "PERSON",
+    "PHONE"
+   ],
+   "remask": {
+    "text": "{\"title\": \"Ложки Чайные Нержавеющие\", \"contact\": \"[PERSON_1]\", \"phone\": \"[PHONE_1]\"}",
+    "entities": [
+     [
+      "PERSON",
+      "[PERSON_1]"
+     ],
+     [
+      "PHONE",
+      "[PHONE_1]"
+     ]
+    ]
+   }
+  },
+  "j03": {
+   "check": [
+    "INN",
+    "PERSON"
+   ],
+   "remask": {
+    "text": "{\"items\": [{\"name\": \"Термос Стальной\", \"qty\": 5}], \"supplier\": \"[PERSON_1]\", \"inn\": \"[INN_1]\"}",
+    "entities": [
+     [
+      "PERSON",
+      "[PERSON_1]"
+     ],
+     [
+      "INN",
+      "[INN_1]"
+     ]
+    ]
+   }
+  }
+ },
+ "threads": {
+  "th01": [
+   [
+    [
+     "[PERSON_1]",
+     [
+      [
+       "PERSON",
+       "[PERSON_1]"
+      ]
+     ]
+    ],
+    [
+     "Согласовал [PERSON_2]",
+     [
+      [
+       "PERSON",
+       "[PERSON_2]"
+      ]
+     ]
+    ]
+   ],
+   [
+    [
+     "[PERSON_1] нужна к пятнице, уточнит [PERSON_2]",
+     [
+      [
+       "PERSON",
+       "[PERSON_1]"
+      ],
+      [
+       "PERSON",
+       "[PERSON_2]"
+      ]
+     ]
+    ]
+   ]
+  ],
+  "th02": [
+   [
+    [
+     "[PERSON_1]",
+     [
+      [
+       "PERSON",
+       "[PERSON_1]"
+      ]
+     ]
+    ]
+   ],
+   [
+    [
+     "[PERSON_1] нужен с гравировкой",
+     [
+      [
+       "PERSON",
+       "[PERSON_1]"
+      ]
+     ]
+    ]
+   ]
+  ],
+  "th03": [
+   [
+    [
+     "Позиция 2: [PERSON_1].",
+     [
+      [
+       "PERSON",
+       "[PERSON_1]"
+      ]
+     ]
+    ]
+   ],
+   [
+    [
+     "[PERSON_1] чайная, менеджер [PERSON_2]",
+     [
+      [
+       "PERSON",
+       "[PERSON_1]"
+      ],
+      [
+       "PERSON",
+       "[PERSON_2]"
+      ]
+     ]
+    ]
+   ],
+   [
+    [
+     "[PERSON_1] нужна синяя, [PERSON_2] подтвердит",
+     [
+      [
+       "PERSON",
+       "[PERSON_1]"
+      ],
+      [
+       "PERSON",
+       "[PERSON_2]"
+      ]
+     ]
+    ]
+   ]
+  ],
+  "th04": [
+   [
+    [
+     "Отгрузку подтвердил [PERSON_1]",
+     [
+      [
+       "PERSON",
+       "[PERSON_1]"
+      ]
+     ]
+    ]
+   ],
+   [
+    [
+     "[PERSON_1] подтвердил отгрузку",
+     [
+      [
+       "PERSON",
+       "[PERSON_1]"
+      ]
+     ]
+    ]
+   ]
+  ],
+  "th05": [
+   [
+    [
+     "[PERSON_1] поставляет пакеты майка",
+     [
+      [
+       "PERSON",
+       "[PERSON_1]"
+      ]
+     ]
+    ]
+   ],
+   [
+    [
+     "Нужны пакеты [PERSON_1], менеджер [PERSON_2]",
+     [
+      [
+       "PERSON",
+       "[PERSON_1]"
+      ],
+      [
+       "PERSON",
+       "[PERSON_2]"
+      ]
+     ]
+    ]
+   ],
+   [
+    [
+     "[PERSON_1] прислал счёт, [PERSON_2] согласует",
+     [
+      [
+       "PERSON",
+       "[PERSON_1]"
+      ],
+      [
+       "PERSON",
+       "[PERSON_2]"
+      ]
+     ]
+    ]
+   ]
+  ]
+ }
+}

@@ -238,8 +238,12 @@ def create_app(
         settings.mask_legal_entity_requisites,
         settings.contacts,
         mask_addresses=settings.mask_addresses,
+        ner_dictionary_filter=settings.ner_dictionary_filter,
     )
-    service = Pseudonymizer(detector, store, settings.max_restore_tokens)
+    service = Pseudonymizer(
+        detector, store, settings.max_restore_tokens,
+        thread_lemma_hygiene=settings.thread_lemma_hygiene,
+    )
     slots = threading.BoundedSemaphore(settings.max_concurrency)
     retention = _RetentionGate(store, settings.retention_hours)
     retention.run_if_due(force=True)

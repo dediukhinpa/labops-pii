@@ -36,6 +36,11 @@ ENV_ENABLE_DELETE_THREADS = "PSEUDONYMIZER_ENABLE_DELETE_THREADS"
 ENV_ENABLE_EXPOSE_BOOT_ID = "PSEUDONYMIZER_ENABLE_EXPOSE_BOOT_ID"
 ENV_ENABLE_CASE_LABELS = "PSEUDONYMIZER_ENABLE_CASE_LABELS"
 ENV_CONTACTS = "PSEUDONYMIZER_CONTACTS_FILE"
+# patch-146: правила против ложных «ФИО» из товарных строк. Все выключены по умолчанию, тогда
+# поведение байт в байт 1.3.3. «Д» - словарный отсев находок NER из нарицательных слов
+ENV_NER_DICTIONARY_FILTER = "PSEUDONYMIZER_NER_DICTIONARY_FILTER"
+# «Г1» - гигиена лемм треда: по лемме треда маскируется только слово с признаком ФИО
+ENV_THREAD_LEMMA_HYGIENE = "PSEUDONYMIZER_THREAD_LEMMA_HYGIENE"
 ENV_HOST = "PSEUDONYMIZER_HOST"
 ENV_PORT = "PSEUDONYMIZER_PORT"
 ENV_MAX_TEXT = "PSEUDONYMIZER_MAX_TEXT_CHARS"
@@ -143,6 +148,8 @@ class Settings:
         enable_delete_threads: Есть ли маршрут DELETE /threads/{id}.
         enable_expose_boot_id: Отдавать ли boot_id в /health.
         enable_case_labels: Принимает ли /pseudonymize флаг case_labels (падежные метки).
+        ner_dictionary_filter: Словарный отсев NER (patch-146 «Д»).
+        thread_lemma_hygiene: Гигиена лемм треда (patch-146 «Г1»).
 
     Значения по умолчанию полей, которые задаются переменными окружения, читаются из окружения
     процесса в момент создания (так набор тестов задаёт конфигурацию одним блоком переменных).
@@ -184,6 +191,14 @@ class Settings:
     )
     enable_case_labels: bool = field(
         default_factory=lambda: _strict_bool_env(os.environ, ENV_ENABLE_CASE_LABELS,
+                                                 default=False)
+    )
+    ner_dictionary_filter: bool = field(
+        default_factory=lambda: _strict_bool_env(os.environ, ENV_NER_DICTIONARY_FILTER,
+                                                 default=False)
+    )
+    thread_lemma_hygiene: bool = field(
+        default_factory=lambda: _strict_bool_env(os.environ, ENV_THREAD_LEMMA_HYGIENE,
                                                  default=False)
     )
 
@@ -342,4 +357,6 @@ def load_settings(
         enable_delete_threads=_strict_bool_env(env, ENV_ENABLE_DELETE_THREADS, default=False),
         enable_expose_boot_id=_strict_bool_env(env, ENV_ENABLE_EXPOSE_BOOT_ID, default=False),
         enable_case_labels=_strict_bool_env(env, ENV_ENABLE_CASE_LABELS, default=False),
+        ner_dictionary_filter=_strict_bool_env(env, ENV_NER_DICTIONARY_FILTER, default=False),
+        thread_lemma_hygiene=_strict_bool_env(env, ENV_THREAD_LEMMA_HYGIENE, default=False),
     )

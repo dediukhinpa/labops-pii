@@ -34,6 +34,8 @@
 | `PSEUDONYMIZER_ENABLE_DELETE_THREADS` | `off` | маршрут `DELETE /threads/{id}` |
 | `PSEUDONYMIZER_ENABLE_EXPOSE_BOOT_ID` | `off` | `boot_id` в `/health` |
 | `PSEUDONYMIZER_ENABLE_CASE_LABELS` | `off` | флаг `case_labels` в `/pseudonymize` |
+| `PSEUDONYMIZER_NER_DICTIONARY_FILTER` | `off` | находка NER только из словарных нарицательных слов (существительные, прилагательные, причастия, числительные, единицы) без разбора имя/фамилия/отчество — не ФИО («Термос Стальной») |
+| `PSEUDONYMIZER_THREAD_LEMMA_HYGIENE` | `off` | лемма треда закрывает слово, только если у леммы есть признак имени/фамилии/отчества по словарю; действует и на уже накопленные леммы |
 | `PII_GUARD_NAMES_MODE`, `PII_GUARD_ADDRESS_MODE` | `off` | режим guard для ФИО и адресов: `off`, `log_only`, `enforce` |
 | `PII_ALLOWED_WORDS` | пусто | основы слов-исключений через запятую |
 | `SEARCH_ROUTE_ENABLED`, `SEARCH_ALLOWED_MODELS` | `0`, нет | маршрут поиска guard.litellm; при `1` список моделей **обязателен**, без него guard не стартует |
